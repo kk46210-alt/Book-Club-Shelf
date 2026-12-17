@@ -740,13 +740,13 @@
       </div>
 
       <ol class="mb-4 list-decimal space-y-1.5 pl-5 text-xs leading-relaxed text-walnut-800">
-        <li>In your Google Sheet, go to <strong>File → Share → Publish to web</strong>.</li>
-        <li>Choose the <strong>Form Responses 1</strong> tab and select <strong>Comma-separated values (.csv)</strong>.</li>
-        <li>Click <strong>Publish</strong>, copy the link, and paste it below.</li>
+        <li>Paste a Google Sheets sharing link (set access to <strong>Anyone with the link — Viewer</strong>) or a published CSV link.</li>
+        <li>To publish it, use <strong>File → Share → Publish to web</strong>, then select the <strong>Form Responses 1</strong> tab as CSV.</li>
+        <li>For a file import, download that tab as a <strong>.csv</strong> and choose the file below.</li>
       </ol>
 
       <label for="sheetCsvUrlInput" class="mb-1 block text-xs font-semibold uppercase tracking-wider text-walnut-800">
-        Published Google Sheet CSV URL
+        Google Sheets share or published CSV URL
       </label>
       <input id="sheetCsvUrlInput" type="url" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv"
         class="w-full rounded-xl border border-walnut-700/25 bg-white/85 px-3 py-2.5 text-sm text-walnut-950 outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-600/20" />
@@ -794,89 +794,6 @@
       'linear-gradient(135deg, #2B2D42 0%, #181926 100%)'
     ];
 
-    const STARTER_BOOKS = [
-      {
-        id: 'starter-1',
-        discordUsername: '@BookishLuna',
-        title: 'Quicksilver',
-        author: 'Callie Hart',
-        pageCount: 622,
-        goodreadsUrl: 'https://www.goodreads.com/book/show/213191944-quicksilver',
-        description: 'Saeris Fane is good at keeping secrets. When she accidentally opens a portal between realms, she lands in a frozen world of Fae warriors—and right in the path of Kingfisher, a brooding warrior with secrets of his own.',
-        tropes: ['Enemies to Lovers', 'Fae', 'Romantasy', 'Slow Burn', 'Found Family'],
-        kuConfirmed: true,
-        audiobookStatus: 'Yes',
-        audiobookPlatform: 'Audible',
-        color: SPINE_COLORS[0],
-        readPart1: false,
-        readPart2: false
-      },
-      {
-        id: 'starter-2',
-        discordUsername: '@VelvetReads',
-        title: 'The Witchslayer',
-        author: 'Opal Reyne',
-        pageCount: 412,
-        goodreadsUrl: 'https://www.goodreads.com/book/show/61903046-the-witchslayer',
-        description: 'Hunted for her magic, a kind-hearted witch saves an injured dragon shifter—never realizing he is the legendary Witchslayer sworn to end her kind. Now bound by debt and growing desire, neither can afford to let their guard down.',
-        tropes: ['Dragon Shifter', 'Grumpy x Sunshine', 'Enemies to Lovers', 'Fantasy Romance'],
-        kuConfirmed: true,
-        audiobookStatus: 'Yes',
-        audiobookPlatform: 'Audible',
-        color: SPINE_COLORS[1],
-        readPart1: false,
-        readPart2: false
-      },
-      {
-        id: 'starter-3',
-        discordUsername: '@FaeQueen',
-        title: 'Bonded by Thorns',
-        author: 'Elizabeth Helen',
-        pageCount: 384,
-        goodreadsUrl: 'https://www.goodreads.com/book/show/62010539-bonded-by-thorns',
-        description: 'Rosalind ventures into the cursed realm of the Fae to rescue her father, only to be captured by four deadly princes bound by a ruthless curse. To survive the trials and break the spell, she must decide which beasts she can trust.',
-        tropes: ['Beauty & the Beast', 'Fae Princes', 'Why Choose', 'Cursed Realm'],
-        kuConfirmed: true,
-        audiobookStatus: 'Yes',
-        audiobookPlatform: 'Audible / Hoopla',
-        color: SPINE_COLORS[2],
-        readPart1: false,
-        readPart2: false
-      },
-      {
-        id: 'starter-4',
-        discordUsername: '@MidnightPages',
-        title: 'Little Stranger',
-        author: 'Leigh Rivers',
-        pageCount: 318,
-        goodreadsUrl: 'https://www.goodreads.com/book/show/198439026-little-stranger',
-        description: 'A dark, intense romance following Olivia and Malachi after years apart. When he returns from isolation with an obsession that has only deepened, their dangerous past pulls them both back into the shadows.',
-        tropes: ['Dark Romance', 'Obsessed MMC', 'Morally Grey', 'Suspense'],
-        kuConfirmed: true,
-        audiobookStatus: 'Yes',
-        audiobookPlatform: 'Audible / Spotify',
-        color: SPINE_COLORS[4],
-        readPart1: false,
-        readPart2: false
-      },
-      {
-        id: 'starter-5',
-        discordUsername: '@CozyClover',
-        title: 'Haunt',
-        author: 'A.J. Merlin',
-        pageCount: 295,
-        goodreadsUrl: 'https://www.goodreads.com/book/show/199531292-haunt',
-        description: 'On a rainy autumn night, a haunted-house attraction turns dangerously real when the masked strangers watching from the shadows refuse to let the game end at the exit.',
-        tropes: ['Dark Romance', 'Halloween Vibes', 'Masked Men', 'Thrills'],
-        kuConfirmed: true,
-        audiobookStatus: 'No',
-        audiobookPlatform: '',
-        color: SPINE_COLORS[6],
-        readPart1: false,
-        readPart2: false
-      }
-    ];
-
     let books = [];
     let currentFilter = 'all';
     let currentSearch = '';
@@ -890,13 +807,16 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          books = Array.isArray(parsed) && parsed.length > 0 ? parsed : [...STARTER_BOOKS];
+          books = Array.isArray(parsed)
+            ? parsed.filter(book => book && !String(book.id || '').startsWith('starter-'))
+            : [];
+          saveBooks();
         } else {
-          books = [...STARTER_BOOKS];
+          books = [];
           saveBooks();
         }
       } catch (e) {
-        books = [...STARTER_BOOKS];
+        books = [];
       }
 
       try {
@@ -1564,42 +1484,57 @@
     // GOOGLE SHEETS LIVE CSV SYNC (FROM GOOGLE FORM RESPONSES)
     // =========================================================================
     const SHEET_URL_KEY = 'velvet_spine_sheet_csv_url_v1';
+    const DEFAULT_SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTebJTe3qhhj9sswwnj6IZTEDAjt5ftr1aFpvc2hRWEkrrTZq9zEz1j6jQA5lShGomiDoarQN9KmMQO/pubhtml?gid=1073351386&single=true';
     const syncModal = document.getElementById('syncModal');
 
-    function parseCsvLine(line) {
-      const result = [];
-      let current = '';
+    function parseCsv(csvText) {
+      const rows = [];
+      let row = [];
+      let field = '';
       let inQuotes = false;
-      for (let i = 0; i < line.length; i++) {
-        const ch = line[i];
+
+      for (let i = 0; i < csvText.length; i++) {
+        const ch = csvText[i];
         if (ch === '"') {
-          if (inQuotes && line[i + 1] === '"') {
-            current += '"';
+          if (inQuotes && csvText[i + 1] === '"') {
+            field += '"';
             i++;
           } else {
             inQuotes = !inQuotes;
           }
         } else if (ch === ',' && !inQuotes) {
-          result.push(current.trim());
-          current = '';
+          row.push(field.trim());
+          field = '';
+        } else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+          if (ch === '\r' && csvText[i + 1] === '\n') i++;
+          row.push(field.trim());
+          if (row.some(value => value !== '')) rows.push(row);
+          row = [];
+          field = '';
         } else {
-          current += ch;
+          field += ch;
         }
       }
-      result.push(current.trim());
-      return result;
+
+      if (inQuotes) throw new Error('CSV contains an unclosed quoted field.');
+      row.push(field.trim());
+      if (row.some(value => value !== '')) rows.push(row);
+      return rows;
     }
 
     function parseCsvToBooks(csvText) {
-      const lines = csvText.split(/\r?\n/).filter(l => l.trim().length > 0);
-      if (lines.length < 2) return [];
+      const rows = parseCsv(csvText.replace(/^\uFEFF/, ''));
+      if (rows.length < 2) return [];
 
-      const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase());
+      const headers = rows[0].map(h => h.toLowerCase());
       const findIdx = (...keywords) =>
         headers.findIndex(h => keywords.some(k => h.includes(k)));
 
       const iUser = findIdx('discord', 'username', 'user');
       const iTitle = findIdx('title');
+      if (iTitle < 0) {
+        throw new Error('No title column found in the CSV.');
+      }
       const iAuthor = findIdx('author');
       const iPages = findIdx('page');
       const iGr = findIdx('goodreads', 'url', 'link');
@@ -1610,8 +1545,8 @@
       const iDesc = findIdx('description', 'blurb', 'synopsis');
 
       const imported = [];
-      for (let r = 1; r < lines.length; r++) {
-        const cols = parseCsvLine(lines[r]);
+      for (let r = 1; r < rows.length; r++) {
+        const cols = rows[r];
         const title = iTitle >= 0 ? cols[iTitle] : '';
         if (!title) continue;
 
@@ -1653,47 +1588,113 @@
       statusEl.textContent = 'Syncing from Google Sheets...';
       statusEl.classList.remove('hidden');
 
-      // Ensure the URL uses CSV output if the user pasted a regular pubhtml link
-      let csvUrl = url.trim();
-      if (csvUrl.includes('/pubhtml')) {
-        csvUrl = csvUrl.replace('/pubhtml', '/pub?output=csv');
-      } else if (csvUrl.includes('/pub') && !csvUrl.includes('output=csv')) {
-        csvUrl += (csvUrl.includes('?') ? '&' : '?') + 'output=csv';
-      }
-
-      // Try direct fetch first, then CORS-friendly proxies (needed when opened from desktop file://)
-      const candidates = [
-        csvUrl,
-        `https://api.allorigins.win/raw?url=${encodeURIComponent(csvUrl)}`,
-        `https://corsproxy.io/?${encodeURIComponent(csvUrl)}`
-      ];
-
-      let csvText = null;
-      for (const target of candidates) {
-        try {
-          const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 6000);
-          const res = await fetch(target, { signal: controller.signal });
-          clearTimeout(timer);
-          if (!res.ok) continue;
-          const text = await res.text();
-          // Make sure we got CSV rows rather than an HTML error/login page
-          if (text && !text.trim().startsWith('<!DOCTYPE') && !text.trim().startsWith('<html')) {
-            csvText = text;
-            break;
-          }
-        } catch (e) {
-          // Timeout or CORS error — try next fallback immediately
+      let csvUrl;
+      let sheetId = null;
+      let isPublishedLink = false;
+      let gid = null;
+      let canUseJsonp = false;
+      try {
+        const sheetUrl = new URL(url.trim());
+        if (sheetUrl.hostname !== 'docs.google.com' || !sheetUrl.pathname.includes('/spreadsheets/')) {
+          throw new Error('Paste a Google Sheets sharing or published URL.');
         }
-      }
 
-      if (!csvText) {
+        const publishedMatch = sheetUrl.pathname.match(/\/spreadsheets\/d\/e\/([^/]+)/);
+        const sheetMatch = sheetUrl.pathname.match(/\/spreadsheets\/d\/([^/]+)/);
+        isPublishedLink = !!publishedMatch;
+        sheetId = publishedMatch ? publishedMatch[1] : sheetMatch ? sheetMatch[1] : null;
+        gid = sheetUrl.searchParams.get('gid') || sheetUrl.hash.match(/gid=(\d+)/)?.[1] || null;
+        canUseJsonp = !!sheetId && (isPublishedLink || /\/(edit|view)$/.test(sheetUrl.pathname));
+
+        if (sheetUrl.pathname.includes('/pubhtml')) {
+          sheetUrl.pathname = sheetUrl.pathname.replace('/pubhtml', '/pub');
+          sheetUrl.searchParams.set('output', 'csv');
+        } else if (sheetUrl.pathname.includes('/pub')) {
+          sheetUrl.searchParams.set('output', 'csv');
+        } else if (/\/spreadsheets\/d\/[^/]+\/(edit|view)/.test(sheetUrl.pathname)) {
+          sheetUrl.pathname = sheetUrl.pathname.replace(/\/(edit|view).*$/, '/export');
+          sheetUrl.searchParams.set('format', 'csv');
+        } else {
+          throw new Error('Use a Google Sheets sharing link or a published CSV link.');
+        }
+
+        if (gid) sheetUrl.searchParams.set('gid', gid);
+        sheetUrl.hash = '';
+        csvUrl = sheetUrl.toString();
+      } catch (err) {
         statusEl.className = 'mt-2 text-xs font-semibold text-rose-700';
-        statusEl.textContent = 'Live link timed out or was blocked by the browser. Use the "Upload CSV File" button below instead!';
+        statusEl.textContent = err.message || 'That Google Sheets URL is not valid.';
         return;
       }
 
-      applySyncedCsv(csvText, url);
+      const readWithJsonp = () => new Promise((resolve, reject) => {
+        const callbackName = `sheetJsonp_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+        const script = document.createElement('script');
+        const cleanup = () => {
+          clearTimeout(timer);
+          script.remove();
+          delete window[callbackName];
+        };
+        const timer = setTimeout(() => {
+          cleanup();
+          reject(new Error('Google Sheets JSONP request timed out.'));
+        }, 12000);
+
+        window[callbackName] = response => {
+          cleanup();
+          if (!response || response.status === 'error' || !response.table) {
+            reject(new Error(response?.errors?.[0]?.detailed_message || 'Could not read the shared sheet.'));
+            return;
+          }
+          const quote = value => `"${String(value ?? '').replace(/"/g, '""')}"`;
+          const rows = [
+            response.table.cols.map(column => column.label || ''),
+            ...response.table.rows.map(row =>
+              response.table.cols.map((_, index) => {
+                const cell = row.c && row.c[index];
+                return cell ? (cell.f ?? cell.v ?? '') : '';
+              })
+            )
+          ];
+          resolve(rows.map(row => row.map(quote).join(',')).join('\n'));
+        };
+        script.onerror = () => {
+          cleanup();
+          reject(new Error('Google Sheets did not allow access to this sheet.'));
+        };
+
+        const sheetPath = isPublishedLink
+          ? `/spreadsheets/d/e/${encodeURIComponent(sheetId)}/gviz/tq`
+          : `/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq`;
+        const endpoint = new URL(sheetPath, 'https://docs.google.com');
+        endpoint.searchParams.set('tqx', `out:json;responseHandler:${callbackName}`);
+        if (gid) endpoint.searchParams.set('gid', gid);
+        script.src = endpoint.toString();
+        document.head.appendChild(script);
+      });
+
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 12000);
+        let csvText;
+        try {
+          const res = await fetch(csvUrl, { signal: controller.signal });
+          if (!res.ok) throw new Error(`Google Sheets returned HTTP ${res.status}.`);
+          csvText = await res.text();
+          if (!csvText.trim() || /^\s*</.test(csvText)) {
+            throw new Error('Google returned a web page instead of CSV.');
+          }
+        } catch (fetchError) {
+          if (!canUseJsonp) throw fetchError;
+          csvText = await readWithJsonp();
+        } finally {
+          clearTimeout(timer);
+        }
+        applySyncedCsv(csvText, url);
+      } catch (err) {
+        statusEl.className = 'mt-2 text-xs font-semibold text-rose-700';
+        statusEl.textContent = `Could not read the sheet. Make sure it is published as CSV or shared with viewer access, then try uploading a downloaded CSV if the browser blocks it. ${err.message || ''}`.trim();
+      }
     }
 
     function applySyncedCsv(csvText, sourceUrl = null) {
@@ -1702,8 +1703,13 @@
         const syncedBooks = parseCsvToBooks(csvText);
 
         if (syncedBooks.length === 0) {
+          books = [];
+          if (sourceUrl) localStorage.setItem(SHEET_URL_KEY, sourceUrl);
+          saveBooks();
+          renderMonthlyPickBanner();
+          renderBookshelf();
           statusEl.className = 'mt-2 text-xs font-medium text-amberGold-600';
-          statusEl.textContent = 'Connected! No book rows found in the CSV yet.';
+          statusEl.textContent = 'Imported successfully. No book responses were found yet, so the shelf is empty.';
           statusEl.classList.remove('hidden');
           return;
         }
@@ -1728,7 +1734,7 @@
         showToast(`Synced ${books.length} books from Google Sheets!`, '✓');
       } catch (err) {
         statusEl.className = 'mt-2 text-xs font-semibold text-rose-700';
-        statusEl.textContent = 'Loaded the CSV, but could not read the book columns. Check your sheet headers.';
+        statusEl.textContent = err.message || 'Could not read the CSV. Check that it has a book title column.';
         statusEl.classList.remove('hidden');
       }
     }
@@ -1739,13 +1745,20 @@
       const reader = new FileReader();
       reader.onload = ev => {
         applySyncedCsv(String(ev.target.result || ''));
+        e.target.value = '';
+      };
+      reader.onerror = () => {
+        const statusEl = document.getElementById('syncStatusText');
+        statusEl.className = 'mt-2 text-xs font-semibold text-rose-700';
+        statusEl.textContent = 'Could not read that file. Please choose a downloaded .csv file from Google Sheets.';
+        statusEl.classList.remove('hidden');
+        e.target.value = '';
       };
       reader.readAsText(file);
     });
 
     document.getElementById('openSyncModalBtn').addEventListener('click', () => {
-      document.getElementById('sheetCsvUrlInput').value = localStorage.getItem(SHEET_URL_KEY) || '';
-      document.getElementById('syncStatusText').classList.add('hidden');
+      document.getElementById('sheetCsvUrlInput').value = localStorage.getItem(SHEET_URL_KEY) || DEFAULT_SHEET_URL;
       syncModal.classList.remove('hidden');
       syncModal.classList.add('flex');
     });
@@ -1773,6 +1786,8 @@
     loadBooks();
     renderMonthlyPickBanner();
     renderBookshelf();
+    const savedSheetUrl = localStorage.getItem(SHEET_URL_KEY) || DEFAULT_SHEET_URL;
+    syncFromGoogleSheet(savedSheetUrl);
   </script>
 </body>
 </html>
