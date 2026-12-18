@@ -602,6 +602,11 @@
           </a>
         </div>
         <p id="detailDescription" class="text-sm leading-relaxed text-walnut-900/90"></p>
+        <label class="mt-4 flex cursor-pointer items-center gap-2.5 rounded-lg border border-walnut-700/15 bg-parchment-50/75 px-3 py-2.5 text-sm font-medium text-walnut-900">
+          <input id="audiobookServerAdded" type="checkbox"
+            class="h-4 w-4 rounded border-walnut-700/40 text-emerald-700 focus:ring-emerald-600" />
+          Added to the audiobook server
+        </label>
       </div>
 
       <!-- Tropes -->
@@ -957,7 +962,7 @@
               </span>
 
               <span class="z-10 flex flex-col items-center gap-1" style="writing-mode: horizontal-tb;">
-                ${book.audiobookStatus === 'Yes' ? '<span class="text-xs" title="Audiobook Available">🎧</span>' : ''}
+                ${book.audiobookStatus === 'Yes' ? `<span class="text-xs ${book.audiobookServerAdded ? 'text-emerald-400' : ''}" title="${book.audiobookServerAdded ? 'Added to audiobook server' : 'Audiobook Available'}">🎧</span>` : ''}
                 ${isPick ? '<span class="text-[10px] text-amberGold-300" title="Month\'s Read">✦</span>' : ''}
               </span>
             </button>
@@ -1188,6 +1193,7 @@
 
       document.getElementById('detailDescription').textContent =
         book.description || 'No description added yet. Click "Edit" to add one!';
+      document.getElementById('audiobookServerAdded').checked = !!book.audiobookServerAdded;
 
       const tropesContainer = document.getElementById('detailTropes');
       if (book.tropes && book.tropes.length > 0) {
@@ -1211,6 +1217,14 @@
     }
 
     document.getElementById('closeDetailModalBtn').addEventListener('click', closeDetailModal);
+
+    document.getElementById('audiobookServerAdded').addEventListener('change', e => {
+      const book = books.find(b => b.id === selectedBookId);
+      if (!book) return;
+      book.audiobookServerAdded = e.target.checked;
+      saveBooks();
+      renderBookshelf();
+    });
 
     document.getElementById('readNowBtn').addEventListener('click', () => {
       const panel = document.getElementById('twoPartReadPanel');
@@ -1719,7 +1733,12 @@
         books = syncedBooks.map(sb => {
           const prev = prevMap.get(sb.title.toLowerCase());
           return prev
-            ? { ...sb, readPart1: !!prev.readPart1, readPart2: !!prev.readPart2 }
+            ? {
+                ...sb,
+                readPart1: !!prev.readPart1,
+                readPart2: !!prev.readPart2,
+                audiobookServerAdded: !!prev.audiobookServerAdded
+              }
             : sb;
         });
 
