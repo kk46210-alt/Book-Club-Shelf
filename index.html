@@ -788,6 +788,7 @@
     // =========================================================================
     const STORAGE_KEY = 'velvet_spine_book_club_v1';
     const PICK_KEY = 'velvet_spine_monthly_pick_v1';
+    const BOOK_EDITS_KEY = 'velvet_spine_book_edits_v1';
     const SPINE_COLORS = [
       'linear-gradient(135deg, #5A1827 0%, #3A0E18 100%)',
       'linear-gradient(135deg, #1E3A2F 0%, #11241D 100%)',
@@ -806,8 +807,18 @@
     let revealedBookId = null;
     let isShuffling = false;
     let monthlyPick = null;
+    let localBookEdits = {};
 
     function loadBooks() {
+      try {
+        const parsedEdits = JSON.parse(localStorage.getItem(BOOK_EDITS_KEY) || '{}');
+        localBookEdits = parsedEdits && typeof parsedEdits === 'object' && !Array.isArray(parsedEdits)
+          ? parsedEdits
+          : {};
+      } catch (e) {
+        localBookEdits = {};
+      }
+
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
@@ -829,6 +840,14 @@
         monthlyPick = rawPick ? JSON.parse(rawPick) : null;
       } catch (e) {
         monthlyPick = null;
+      }
+    }
+
+    function saveLocalBookEdits() {
+      try {
+        localStorage.setItem(BOOK_EDITS_KEY, JSON.stringify(localBookEdits));
+      } catch (e) {
+        console.warn('Could not save edited book fields:', e);
       }
     }
 
@@ -1080,38 +1099,38 @@
         : [];
       const pageCount = pageCountRaw ? parseInt(pageCountRaw, 10) : null;
       const editId = document.getElementById('editBookId').value;
+      const editableFields = {
+        discordUsername,
+        title,
+        author,
+        pageCount,
+        goodreadsUrl,
+        description,
+        tropes,
+        kuConfirmed,
+        audiobookStatus,
+        audiobookPlatform
+      };
 
       if (editId) {
         const idx = books.findIndex(b => b.id === editId);
         if (idx !== -1) {
+          const editKey = String(books[idx].sourceTitle || books[idx].title).trim().toLowerCase();
+          localBookEdits[editKey] = {
+            ...localBookEdits[editKey],
+            ...editableFields
+          };
+          saveLocalBookEdits();
           books[idx] = {
             ...books[idx],
-            discordUsername,
-            title,
-            author,
-            pageCount,
-            goodreadsUrl,
-            description,
-            tropes,
-            kuConfirmed,
-            audiobookStatus,
-            audiobookPlatform
+            ...editableFields
           };
           showToast('Book updated on the shelf!', '✦');
         }
       } else {
         books.unshift({
           id: 'book-' + Date.now(),
-          discordUsername,
-          title,
-          author,
-          pageCount,
-          goodreadsUrl,
-          description,
-          tropes,
-          kuConfirmed,
-          audiobookStatus,
-          audiobookPlatform,
+          ...editableFields,
           color: SPINE_COLORS[books.length % SPINE_COLORS.length],
           readPart1: false,
           readPart2: false
@@ -1592,6 +1611,7 @@
           author: (iAuthor >= 0 && cols[iAuthor]) ? cols[iAuthor] : 'Unknown Author',
           pageCount: (iPages >= 0 && cols[iPages]) ? parseInt(cols[iPages], 10) || null : null,
           goodreadsUrl: (iGr >= 0 && cols[iGr]) ? cols[iGr] : 'https://www.goodreads.com',
+          sourceTitle: title,
           description: iDesc >= 0 ? (cols[iDesc] || '') : '',
           tropes,
           kuConfirmed,
@@ -1726,7 +1746,7 @@
         const syncedBooks = parseCsvToBooks(csvText);
 
         if (syncedBooks.length === 0) {
-          books = [];
+          books = books.filter(book => String(book.id || '').startsWith('book-'));
           if (sourceUrl) localStorage.setItem(SHEET_URL_KEY, sourceUrl);
           saveBooks();
           renderMonthlyPickBanner();
@@ -1738,18 +1758,26 @@
         }
 
         // Preserve any existing Part 1 / Part 2 reading progress
-        const prevMap = new Map(books.map(b => [b.title.toLowerCase(), b]));
-        books = syncedBooks.map(sb => {
-          const prev = prevMap.get(sb.title.toLowerCase());
-          return prev
-            ? {
-                ...sb,
-                readPart1: !!prev.readPart1,
-                readPart2: !!prev.readPart2,
-                audiobookServerAdded: !!prev.audiobookServerAdded
-              }
-            : sb;
-        });
+        const prevMap = new Map(books.map(b => [String(b.sourceTitle || b.title).trim().toLowerCase(), b]));
+        const syncedTitles = new Set(syncedBooks.map(sb => sb.sourceTitle.trim().toLowerCase()));
+        const localOnlyBooks = books.filter(book => String(book.id || '').startsWith('book-'));
+        books = [
+          ...syncedBooks.map(sb => {
+            const sourceTitle = sb.sourceTitle.trim().toLowerCase();
+            const prev = prevMap.get(sourceTitle);
+            const localEdits = localBookEdits[sourceTitle] || {};
+            return prev
+              ? {
+                  ...sb,
+                  ...localEdits,
+                  readPart1: !!prev.readPart1,
+                  readPart2: !!prev.readPart2,
+                  audiobookServerAdded: !!prev.audiobookServerAdded
+                }
+              : { ...sb, ...localEdits };
+          }),
+          ...localOnlyBooks.filter(book => !syncedTitles.has(String(book.sourceTitle || book.title).trim().toLowerCase()))
+        ];
 
         if (sourceUrl) localStorage.setItem(SHEET_URL_KEY, sourceUrl);
         saveBooks();
